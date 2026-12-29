@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spain 2027 Interactive Itinerary</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Leaflet CSS & JS via CDN -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* Custom Leaflet Pin Styles */
+    .custom-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.35);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .custom-pin:hover {
+      transform: scale(1.16);
+      box-shadow: 0 5px 14px rgba(15, 23, 42, 0.45);
+      z-index: 999 !important;
+    }
+
+    .stay-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      color: #fbbf24;
+      border: 2.5px solid #fbbf24;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.45);
+      transition: transform 0.18s ease;
+    }
+
+    .stay-pin:hover {
+      transform: scale(1.15);
+    }
+
+    /* Leaflet Popup Customization */
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px !important;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.18), 0 8px 10px -6px rgba(15, 23, 42, 0.1) !important;
+      padding: 0 !important;
+      overflow: hidden;
+    }
+
+    .leaflet-popup-content {
+      margin: 0 !important;
+      min-width: 240px;
+      max-width: 290px;
+    }
+
+    .leaflet-popup-close-button {
+      top: 8px !important;
+      right: 8px !important;
+      color: #64748b !important;
+      font-size: 18px !important;
+    }
+
+    /* Highlight pulse for scrolled-to card */
+    @keyframes cardHighlight {
+      0% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45);
+        background-color: #eff6ff;
+      }
+
+      70% {
+        box-shadow: 0 0 0 8px rgba(37, 99, 235, 0);
+        background-color: #eff6ff;
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0);
+        background-color: #ffffff;
+      }
+    }
+
+    .card-highlight {
+      animation: cardHighlight 1.6s ease-out;
+    }
+
+    /* Hide scrollbar for horizontal tab strip on mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header & City Navigation -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div
+            class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-600 to-amber-500 flex items-center justify-center text-white shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M12 21s-6-5.686-6-10a6 6 0 1112 0c0 4.314-6 10-6 10z" />
+              <circle cx="12" cy="11" r="2.2" fill="currentColor" stroke="none" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Spain 2027 Itinerary</h1>
+            <p class="text-xs sm:text-sm text-slate-500 font-medium">Jan 5 – Jan 13, 2027 &bull; Madrid, Toledo,
+              Valencia &amp; Barcelona</p>
+          </div>
+        </div>
+        <!-- <div
+          class="flex items-center gap-2 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-full self-start sm:self-auto">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>Est. Stay Budget: ~$310 / person</span>
+        </div> -->
+      </div>
+
+      <!-- Horizontal City Tabs -->
+      <nav id="city-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar -mb-px" aria-label="Cities">
+        <!-- Injected by JS -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Accommodation & Logistics Banner -->
+    <section id="logistics-banner" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+      <!-- Injected by JS -->
+    </section>
+
+    <!-- Day Filter Bar & Route Toggle -->
+    <section class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div id="day-filter-pills" class="flex items-center gap-2 flex-wrap">
+        <!-- Injected by JS -->
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+        <!-- Keyless Map Style Switcher -->
+        <div class="inline-flex items-center bg-white border border-slate-200 rounded-xl p-1 shadow-xs" role="group"
+          aria-label="Map Style">
+          <button id="style-btn-carto-voyager" onclick="setMapStyle('carto-voyager')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900 text-white">
+            CARTO Voyager
+          </button>
+          <button id="style-btn-esri-streets" onclick="setMapStyle('esri-streets')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+            Esri Streets
+          </button>
+          <button id="style-btn-esri-gray" onclick="setMapStyle('esri-gray')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+            Esri Light Gray
+          </button>
+        </div>
+
+        <label
+          class="inline-flex items-center gap-2.5 cursor-pointer select-none bg-white border border-slate-200 px-3.5 py-2 rounded-xl shadow-xs hover:bg-slate-50 transition">
+          <input id="toggle-routes" type="checkbox" checked
+            class="w-4 h-4 rounded text-slate-900 focus:ring-slate-500 border-slate-300 cursor-pointer" />
+          <span class="text-xs sm:text-sm font-semibold text-slate-700">Show Walking Routes</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- Interactive Leaflet Map Container -->
+    <section class="relative bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
+      <div id="map" class="w-full h-[400px] sm:h-[460px] z-10"></div>
+
+      <!-- Floating Map Legend (Bottom-Right) -->
+      <div id="map-legend"
+        class="absolute bottom-4 right-4 z-[400] bg-white/95 backdrop-blur-sm border border-slate-200 rounded-xl shadow-lg px-3.5 py-2.5 text-xs max-w-[220px]">
+        <!-- Injected by JS -->
+      </div>
+    </section>
+
+    <!-- Itinerary Breakout Underneath the Map -->
+    <section id="itinerary-list" class="space-y-8 pb-12">
+      <!-- Injected by JS -->
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. COMPLETE TRIP DATA (4 CITIES, STAYS, DAYS, COORDINATES & NOTES)
+    // =========================================================================
+    const TRIP_DATA = {
+      madrid: {
+        id: 'madrid',
+        name: 'Madrid',
+        tabDates: 'Jan 5–9 & 12–13',
+        defaultCenter: [40.4175, -3.7025],
+        defaultZoom: 14,
+        logistics: {
+          stays: [
+            {
+              label: 'Main Stay',
+              name: 'Onefam Sungate',
+              room: 'Double Private',
+              cost: '~$45.50 / person / night',
+              dates: 'Jan 5 (3:00 PM) – Jan 9 (11:00 AM)',
+              address: 'Calle del Carmen, 16 / Puerta del Sol area, 28013 Madrid',
+            },
+            {
+              label: 'Final Night Stay',
+              name: 'Hotel Suites Feria de Madrid / easyHotel Madrid Alcalá',
+              room: 'Private Room',
+              cost: '~$60 / person',
+              dates: 'Jan 12 (9:44 PM) – Jan 13 (~8:00 AM)',
+              address: 'Calle Miguel Fleta 4, Madrid, Community of Madrid 28037',
+            },
+          ],
+          transit: 'Flight arrives MAD Jan 5 at 11:00 AM • Return to Madrid Jan 12 at 9:44 PM • Depart MAD Jan 13 at 12:00 PM.',
+          alert: 'Jan 6 is Día de Reyes (Epiphany): The Royal Palace is closed (moved to Jan 8), and the Prado Museum runs on reduced holiday hours (10:00 AM–2:00 PM) — book tickets in advance.',
+        },
+        stays: [
+          {
+            name: 'Onefam Sungate',
+            address: 'Calle del Carmen, 16, 28013 Madrid',
+            lat: 40.4184,
+            lng: -3.7042,
+            notes: 'Main stay Jan 5 (3:00 PM) – Jan 9 (11:00 AM), Double Private (~$45.50/person/night).',
+          },
+          {
+            name: 'Final Night Airport Hotel (Suites Feria / easyHotel Alcalá)',
+            address: 'Calle Miguel Fleta 4, Madrid, Community of Madrid 28037',
+            lat: 40.4313,
+            lng: -3.6323,
+            notes: 'Jan 12 (9:44 PM) – Jan 13 (~8:00 AM), ~$60/person. Close to MAD for noon flight.',
+          },
+        ],
+        days: [
+          {
+            id: 'mad-d1',
+            shortLabel: 'Day 1 (Jan 5)',
+            date: 'Tuesday, Jan 5',
+            title: 'Historic Center & Sol',
+            focus: 'Arrive 11 AM MAD → Drop bags at Onefam Sungate → Relaxed Sol, Plaza Mayor & Markets',
+            color: '#E11D48',
+            startStayIndex: 0,
+            endStayIndex: 0,
+            activities: [
+              { num: 1, important: true, name: 'Puerta del Sol', time: '1:00 PM – 2:00 PM', duration: '45-60 min', address: 'Plaza de la Puerta del Sol, s/n, 28013 Madrid', lat: 40.4169, lng: -3.7035, category: 'Sightseeing', notes: 'Drop bags at Onefam Sungate, then ease into Madrid at its central square.', suboptions: [{ name: 'Manteigaria (Optional Quick Treat)', time: '20 min', address: 'Calle de Preciados, 37, 28013 Madrid', notes: 'Fresh Portuguese custard tarts (pastéis de nata) right off Sol if you want a quick snack.' }] },
+              { num: 2, important: true, name: 'Plaza Mayor', time: '2:15 PM – 3:30 PM', duration: '1 hour', address: 'Plaza Mayor, 28012 Madrid', lat: 40.4155, lng: -3.7074, category: 'Sightseeing', notes: 'Unrushed stroll through the historic center into Madrid’s grand arcaded square, then swing by Onefam Sungate (3:00 PM check-in) to freshen up and rest.', suboptions: [{ name: 'La Campana (Optional Snack)', time: '20-30 min', address: 'Calle de Botoneras, 6, 28012 Madrid', notes: 'Famous local bar right off Plaza Mayor known for calamari sandwiches.' }] },
+              { num: 3, important: true, name: 'San Miguel Market', time: '4:30 PM – 5:45 PM', duration: '1-1.5 hours', address: 'Plaza de San Miguel, s/n, 28005 Madrid', lat: 40.4154, lng: -3.7090, category: 'Food & Drink', notes: 'Popular covered market offering tapas, vermouth, and local bites after a short afternoon breather.' },
+              { num: 4, important: true, name: 'Chocolatería San Ginés', time: '6:00 PM – 6:45 PM', duration: '45 min', address: 'Pasadizo de San Ginés, 5, 28013 Madrid', lat: 40.4168, lng: -3.7070, category: 'Dessert', notes: 'Famous historic cafe serving classic churros with thick hot chocolate.' },
+              { num: 5, important: true, name: 'Sobrino de Botín', time: '7:30 PM – 9:30 PM', duration: '1.5-2 hours', address: 'Calle de Cuchilleros, 17, 28005 Madrid', lat: 40.4141, lng: -3.7080, category: 'Dinner', notes: "World's oldest continuously operating restaurant, known for roast suckling pig.", suboptions: [{ name: 'Food Tour (Alt Dinner)', time: '7:00 PM – 10:00 PM • 3 hours', address: 'Plaza de Isabel II, 28013 Madrid', notes: 'Guided culinary experience exploring local food spots and regional delicacies (great alternative to Botín).' }] },
+            ],
+          },
+          {
+            id: 'mad-d2',
+            shortLabel: 'Day 2 (Jan 6)',
+            date: 'Wednesday, Jan 6',
+            title: 'Art, Retiro, Gran Vía & Flamenco (Epiphany)',
+            focus: 'Retiro Park, Prado Museum (reduced holiday hours), Cibeles, Gran Vía, Salesas & Essential Flamenco',
+            color: '#2563EB',
+            startStayIndex: 0,
+            endStayIndex: 0,
+            activities: [
+              { num: 1, important: true, name: 'Retiro Park', time: '9:30 AM – 11:30 AM', duration: '2 hours', address: 'Plaza de la Independencia, 7, 28001 Madrid', lat: 40.4153, lng: -3.6845, category: 'Sightseeing', notes: 'Boating lake, lush winter gardens, and historic monuments.' },
+              { num: 2, important: true, name: 'Prado Museum', time: '11:45 AM – 2:00 PM', duration: '2-2.5 hours', address: 'Calle de Ruiz de Alarcón, 23, 28014 Madrid', lat: 40.4138, lng: -3.6921, category: 'Culture', notes: 'Spain’s main national art museum right next to Retiro — note reduced Jan 6 Epiphany hours (10:00 AM–2:00 PM); consider going right at 10:00 AM before Retiro if you want extra time.' },
+              { num: 3, important: true, name: 'Plaza de Cibeles', time: '2:45 PM – 3:15 PM', duration: '30 min', address: 'Plaza Cibeles, s/n, 28014 Madrid', lat: 40.4193, lng: -3.6931, category: 'Sightseeing', notes: 'Iconic neo-classical fountain and landmark city hall.' },
+              { num: 4, name: 'Hundred Burgers', time: '3:30 PM – 4:30 PM', duration: '1 hour', address: 'Calle de San José, 10, 28014 Madrid', lat: 40.4150, lng: -3.6975, category: 'Lunch', notes: 'Craft dry-aged beef burgers.', suboptions: [{ name: 'Paella Place (Alt Lunch)', time: '3:30 PM – 5:00 PM • 1.5-2 hours', address: 'Calle de la Cruz, 8, 28012 Madrid', notes: 'Authentic Spanish rice dishes right off Sol/Barrio de las Letras.' }] },
+              { num: 5, important: true, name: 'Gran Vía', time: '4:45 PM – 6:15 PM', duration: '1.5 hours', address: 'Gran Vía, 28013 Madrid', lat: 40.4203, lng: -3.7058, category: 'Sightseeing', notes: 'Ornate, lively shopping boulevard known as the Spanish Broadway.' },
+              { num: 6, name: 'Sweetology', time: '6:30 PM – 7:00 PM', duration: '30 min', address: 'Calle del Barquillo, 30, 28004 Madrid', lat: 40.4227, lng: -3.6957, category: 'Dessert', notes: 'Creative gourmet sweets and specialty treats in Salesas.' },
+              { num: 7, name: 'Lolli Gelato', time: '7:15 PM – 7:45 PM', duration: '20-30 min', address: 'Calle de Santa Engracia, 13, 28010 Madrid', lat: 40.4310, lng: -3.6997, category: 'Dessert', notes: 'Artisanal handcrafted Italian gelato in Chamberí.' },
+              { num: 8, name: 'Los 33', time: '8:15 PM – 10:15 PM', duration: '2 hours', address: 'Calle de las Salesas, 9, 28004 Madrid', lat: 40.4237, lng: -3.6952, category: 'Dinner', notes: 'Stylish wood-fired Uruguayan-Spanish restaurant in Salesas (reserve ahead!).' },
+              { num: 9, important: true, name: 'Essential Flamenco', time: '10:30 PM – 11:45 PM', duration: '1-1.5 hours', address: 'Calle de la Cruz, 26, 28012 Madrid', lat: 40.4150, lng: -3.7009, category: 'Culture', notes: 'Intimate traditional Spanish flamenco show near Sol.' },
+            ],
+          },
+          {
+            id: 'mad-d3',
+            shortLabel: 'Day 3 (Jan 7)',
+            date: 'Thursday, Jan 7',
+            title: 'Toledo Day Trip & Evening Centro',
+            focus: '9:49 AM – 8:25 PM in Toledo + Optional Late Evening Drinks',
+            color: '#D97706',
+            startStayIndex: 0,
+            endStayIndex: 0,
+            activities: [
+              { num: 1, important: true, name: 'Toledo Day Trip (Atocha Train)', time: '9:49 AM – 8:25 PM', duration: 'Full Day', address: 'Plaza del Emperador Carlos V, 28045 Madrid', lat: 40.4065, lng: -3.6909, category: 'Transit', notes: 'Arrive in Toledo 9:49 AM, return train 8:25 PM. Click below to view the full Toledo map and loop!', jumpToCity: 'toledo' },
+              { num: 2, name: 'Taberna Los Gabrieles', time: '9:15 PM – 10:15 PM', duration: '1 hour', address: 'Calle de Echegaray, 17, 28014 Madrid', lat: 40.4156, lng: -3.6997, category: 'Drinks', notes: 'Optional evening stop back in Centro — historic tavern famous for decorative ceramic tiles.' },
+            ],
+          },
+          {
+            id: 'mad-d4',
+            shortLabel: 'Day 4 (Jan 8)',
+            date: 'Friday, Jan 8',
+            title: 'Royal West & La Latina',
+            focus: 'Almudena Cathedral → 11:45 AM Royal Palace Tour (Booked), La Latina Tapas Crawl & Sunset Views',
+            color: '#059669',
+            startStayIndex: 0,
+            endStayIndex: 0,
+            activities: [
+              { num: 1, name: 'Mercadona Cocos', time: '9:30 AM – 10:15 AM', duration: '30-45 min', address: 'Calle de Atocha, 52, 28012 Madrid', lat: 40.4133, lng: -3.7015, category: 'Breakfast', notes: 'Local coffee shop spot near Centro for quick refreshments and breakfast before heading west.' },
+              { num: 2, important: true, name: 'Almudena Cathedral', time: '10:30 AM – 11:30 AM', duration: '1 hour', address: 'Calle de Bailén, 10, 28013 Madrid', lat: 40.4156, lng: -3.7146, category: 'Sightseeing', notes: 'Located right next to the Royal Palace — visit right before your 11:45 AM tour.' },
+              { num: 3, important: true, name: 'Royal Palace (Booked 11:45 AM)', time: '11:45 AM – 1:45 PM', duration: '2 hours', address: 'Calle de Bailén, s/n, 28071 Madrid', lat: 40.4180, lng: -3.7143, category: 'Culture', notes: 'Official Spanish royal residence — tour booked for 11:45 AM (arrive ~15 min early for security/check-in).' },
+              { num: 4, important: true, name: 'La Latina Neighborhood', time: '2:00 PM – 5:00 PM', duration: '2.5-3 hours', address: 'Barrio de La Latina, 28005 Madrid', lat: 40.4119, lng: -3.7105, category: 'Lunch / Tapas', notes: 'Historic area famous for narrow streets, lively plazas, and tapas bar crawling right at prime Madrid lunch hours.' },
+              { num: 5, name: 'Lamiak', time: '2:15 PM – 3:30 PM', duration: '1-1.5 hours', address: 'Calle de Cava Baja, 42, 28005 Madrid', lat: 40.4122, lng: -3.7107, category: 'Tapas Pick', notes: 'Charming tapas bar in the heart of La Latina.' },
+              { num: 6, name: 'Volver Bar de Tapas', time: '3:30 PM – 4:45 PM', duration: '1-1.5 hours', address: 'Calle de San Buenaventura, 6, 28005 Madrid', lat: 40.4113, lng: -3.7124, category: 'Tapas Pick', notes: 'Cozy La Latina tapas bar for casual plates and drinks.' },
+              { num: 7, important: true, name: 'Templo de Debod', time: '5:15 PM – 6:15 PM', duration: '1 hour', address: 'Calle de Ferraz, 1, 28008 Madrid', lat: 40.4240, lng: -3.7178, category: 'Sightseeing', notes: 'Ancient Egyptian temple rebuilt in a Madrid park, timed for golden sunset views.' },
+              { num: 8, important: true, name: '360 Sky Bar', time: '6:30 PM – 7:30 PM', duration: '1 hour', address: 'Plaza de España, 19, 28008 Madrid', lat: 40.4242, lng: -3.7113, category: 'Drinks', notes: 'Popular rooftop venue providing panoramic 360-degree views of Madrid’s skyline.' },
+            ],
+          },
+          {
+            id: 'mad-d5',
+            shortLabel: 'Day 5 (Jan 12–13)',
+            date: 'Tue Jan 12 – Wed Jan 13',
+            title: 'Final Night & Departure',
+            focus: 'Arrive 9:44 PM from Barcelona → Airport Hotel → 12:00 PM Flight',
+            color: '#7C3AED',
+            startStayIndex: null,
+            endStayIndex: null,
+            activities: [
+              { num: 1, name: 'Airport Hotel Check-In & Pack', time: 'Jan 12, 10:00 PM – Jan 13, 8:00 AM', duration: 'Overnight', address: 'Calle Miguel Fleta 4, Madrid, Community of Madrid 28037', lat: 40.4313, lng: -3.6323, category: 'Transit', notes: 'Arrive Madrid 9:44 PM, check into airport hotel to comfortably pack and rest.' },
+              { num: 2, important: true, name: 'Madrid-Barajas Airport (MAD)', time: 'Jan 13, 8:00 AM – 12:00 PM', duration: 'Departure', address: 'Av de la Hispanidad, s/n, 28042 Madrid', lat: 40.4983, lng: -3.5676, category: 'Transit', notes: 'Depart hotel ~8:00 AM for your noon flight home from MAD.' },
+            ],
+          },
+        ],
+      },
+
+      toledo: {
+        id: 'toledo',
+        name: 'Toledo',
+        tabDates: 'Jan 7 Day Trip',
+        defaultCenter: [39.8575, -4.0235],
+        defaultZoom: 15,
+        logistics: {
+          stays: [
+            {
+              label: 'Day Trip Base',
+              name: 'Day Trip from Madrid (Onefam Sungate)',
+              room: 'No overnight stay needed',
+              cost: 'Included in Madrid stay',
+              dates: 'Thursday, Jan 7',
+              address: 'Home base: Calle del Carmen, 16, Madrid',
+            },
+          ],
+          transit: 'Arrive Toledo 9:49 AM (Jan 7) → Depart back to Madrid 8:25 PM (Jan 7).',
+          alert: null,
+        },
+        stays: [
+          {
+            name: 'Toledo Railway Station (Entry/Exit Hub)',
+            address: 'Paseo de la Rosa, s/n, 45006 Toledo',
+            lat: 39.8624,
+            lng: -4.0110,
+            notes: 'Arrive 9:49 AM, Depart 8:25 PM (Home base: Onefam Sungate, Madrid).',
+          },
+        ],
+        days: [
+          {
+            id: 'tol-d1',
+            shortLabel: 'Day Trip (Jan 7)',
+            date: 'Thursday, Jan 7',
+            title: 'Imperial Toledo Full-Day Loop',
+            focus: '9:49 AM – 8:25 PM • East-to-West Historic Loop + Golden Hour Gorge',
+            color: '#D97706',
+            startStayIndex: 0,
+            endStayIndex: 0,
+            activities: [
+              { num: 1, important: true, name: 'Puente de Alcántara', time: '10:00 AM – 10:30 AM', duration: '30 min', address: 'Calle Gerardo Lobo, s/n, 45001 Toledo', lat: 39.8605, lng: -4.0177, category: 'Sightseeing', notes: 'Iconic ancient Roman arch bridge entry from the train station.' },
+              { num: 2, important: true, name: 'Alcázar of Toledo', time: '10:45 AM – 12:15 PM', duration: '1.5-2 hours', address: 'Calle de la Unión, s/n, 45001 Toledo', lat: 39.8581, lng: -4.0205, category: 'Culture', notes: 'Stone fortification on the highest part of Toledo, dating back to a 10th-century fortress.' },
+              { num: 3, important: true, name: 'Toledo Cathedral', time: '12:30 PM – 2:00 PM', duration: '1.5-2 hours', address: 'Calle Cardenal Cisneros, 1, 45001 Toledo', lat: 39.8571, lng: -4.0235, category: 'Culture', notes: 'Magnificent 13th-century High Gothic cathedral in the heart of the city.' },
+              { num: 4, name: 'Wander Old Neighborhoods', time: '2:00 PM – 3:00 PM', duration: '1-2 hours', address: 'Casco Histórico, 45001 Toledo', lat: 39.8583, lng: -4.0226, category: 'Sightseeing', notes: 'Stroll through charming cobblestone streets and hidden corners.' },
+              { num: 5, name: 'Taberna La Esencial', time: '3:00 PM – 4:15 PM', duration: '1-1.5 hours', address: 'Calle Santa Leocadia, 13, 45002 Toledo', lat: 39.8585, lng: -4.0282, category: 'Lunch', notes: 'Great local lunch spot — ordering Tinto de Verano is highly recommended!' },
+              { num: 6, important: true, name: 'Jewish Quarter', time: '4:15 PM – 5:15 PM', duration: '1.5-2 hours', address: 'Judería de Toledo, 45002 Toledo', lat: 39.8562, lng: -4.0294, category: 'Sightseeing', notes: 'Historic neighborhood with winding streets, ancient synagogues, and rich heritage.' },
+              { num: 7, name: 'Explore Historic Churches', time: '5:15 PM – 6:00 PM', duration: '1.5 hours', address: 'Plaza del Salvador, s/n, 45002 Toledo', lat: 39.8565, lng: -4.0265, category: 'Sightseeing', notes: 'Explore Toledo’s historic places of worship right beside the Jewish Quarter.' },
+              { num: 8, important: true, name: 'Monastery of San Juan de los Reyes', time: '6:00 PM – 6:45 PM', duration: '1 hour', address: 'Calle Reyes Católicos, 17, 45002 Toledo', lat: 39.8579, lng: -4.0315, category: 'Culture', notes: 'Isabelline Gothic monastery built by the Catholic Monarchs.' },
+              { num: 9, important: true, name: 'Mirador del Valle', time: '6:55 PM – 7:30 PM', duration: '30-45 min', address: 'Carretera Circunvalación, s/n, 45004 Toledo', lat: 39.8511, lng: -4.0235, category: 'Sightseeing', notes: 'Breathtaking panoramic views across Toledo at golden hour/dusk before your 8:25 PM train.', suboptions: [{ name: 'Piedra del Rey Moro (Optional Gorge Hike)', time: '1-1.5 hours', address: 'Carretera de la Bastida, s/n, 45004 Toledo', notes: 'Scenic lookout & hike along the gorge — combine with Mirador del Valle if time allows.' }] },
+            ],
+          },
+        ],
+      },
+
+      valencia: {
+        id: 'valencia',
+        name: 'Valencia',
+        tabDates: 'Jan 9–10',
+        defaultCenter: [39.4685, -0.3650],
+        defaultZoom: 13,
+        logistics: {
+          stays: [
+            {
+              label: 'Overnight Stay',
+              name: 'Valencia Airbnb',
+              room: 'Private Airbnb',
+              cost: '~$35 / person',
+              dates: 'Jan 9 – Jan 10 (1 night)',
+              address: 'Avinguda de la Malva-Rosa, 31, 4º, València, Comunidad Valenciana 46011',
+            },
+          ],
+          transit: 'Arrive Valencia Jan 9 at 8:34 AM → Depart Jan 10 at 6:57 AM to Barcelona.',
+          alert: null,
+        },
+        stays: [
+          {
+            name: 'Valencia Airbnb',
+            address: 'Avinguda de la Malva-Rosa, 31, 4º, València, Comunidad Valenciana 46011',
+            lat: 39.4770,
+            lng: -0.3280,
+            notes: 'Overnight stay Jan 9 – Jan 10 (~$35/person). Early 6:57 AM train Jan 10 to Barcelona!',
+          },
+        ],
+        days: [
+          {
+            id: 'val-d1',
+            shortLabel: 'Day 1 (Jan 9)',
+            date: 'Saturday, Jan 9',
+            title: 'Old Town, Authentic Paella & Futuristic Valencia',
+            focus: 'Morning Old Town → Midday Paella & Arts & Sciences → Evening Rooftop & Ruzafa',
+            color: '#0891B2',
+            startStayIndex: 0,
+            endStayIndex: 0,
+            activities: [
+              { num: 1, name: 'DDL (Dulce de Leche Boutique)', time: '9:00 AM – 9:45 AM', duration: '45 min', address: 'Carrer del Pintor Gisbert, 8, 46006 Valencia', lat: 39.4620, lng: -0.3765, category: 'Breakfast', notes: 'Local bakery & breakfast venue known for pastries and coffee.', suboptions: [{ name: 'Casa Raíz (Alt Coffee)', time: '9:00 AM – 9:45 AM • 45 min', address: 'Carrer de Pere III el Gran, 12, 46005 Valencia', notes: 'Modern specialty coffee shop in Ruzafa (alternative or quick stop after DDL).' }] },
+              { num: 2, important: true, name: 'Central Market (Mercado Central)', time: '10:00 AM – 11:15 AM', duration: '1-1.5 hours', address: 'Plaça de la Ciutat de Bruges, s/n, 46001 Valencia', lat: 39.4736, lng: -0.3789, category: 'Food & Drink', notes: 'Modernist public market packed with fresh local food vendors.' },
+              { num: 3, important: true, name: 'Ciutat Vella Walk', time: '11:15 AM – 12:30 PM', duration: '2-3 hours', address: 'Ciutat Vella, 46001 Valencia', lat: 39.4765, lng: -0.3758, category: 'Sightseeing', notes: 'Historic center of Valencia including Plaza de la Virgen and charming lanes.' },
+              { num: 4, important: true, name: 'Plaza de la Reina', time: '12:30 PM – 1:00 PM', duration: '45 min', address: 'Plaça de la Reina, s/n, 46003 Valencia', lat: 39.4742, lng: -0.3755, category: 'Sightseeing', notes: 'Vibrant public square surrounded by cafes and shops.' },
+              { num: 5, important: true, name: 'Valencia Cathedral', time: '1:00 PM – 2:00 PM', duration: '1 hour', address: "Plaça de l'Almoina, s/n, 46003 Valencia", lat: 39.4756, lng: -0.3753, category: 'Culture', notes: 'Historic Gothic cathedral claimed by many to hold the Holy Grail.' },
+              { num: 6, important: true, name: 'Try Authentic Paella', time: '2:00 PM – 3:45 PM', duration: '1.5-2 hours', address: 'Carrer del Mar, 22, 46003 Valencia', lat: 39.4743, lng: -0.3724, category: 'Lunch', notes: 'Traditional Valencian paella in its place of origin.', suboptions: [{ name: 'TKO Tacos (Alt Lunch)', time: '2:00 PM – 2:45 PM • 45 min', address: 'Carrer de la Pau, 12, 46003 Valencia', notes: 'Casual eatery serving flavorful tacos and street food right nearby.' }] },
+              { num: 7, important: true, name: 'Ciudad de las Artes y las Ciencias', time: '4:00 PM – 6:45 PM', duration: '2.5-4 hours', address: 'Av. del Professor López Piñero, 7, 46013 Valencia', lat: 39.4549, lng: -0.3504, category: 'Culture', notes: 'Futuristic cultural & architectural complex with museums and oceanographic displays.', suboptions: [{ name: 'Jardín de Ayora (Optional Eastside)', time: '45 min', address: 'Carrer de Sants Just i Pastor, 98, 46022 Valencia', notes: 'Peaceful public garden with historic trees and a scenic palace background.' }, { name: 'La Calita (Optional Beach)', time: '1.5-2 hours', address: 'Passeig Marítim de la Malva-rosa, 14, 46011 Valencia', notes: 'Beachy venue ideal for dining and drinks right near your Malva-rosa Airbnb.' }] },
+              { num: 8, important: true, name: 'Ateneo Rooftop Bar', time: '7:00 PM – 8:15 PM', duration: '1-1.5 hours', address: "Plaça de l'Ajuntament, 18, 46002 Valencia", lat: 39.4702, lng: -0.3761, category: 'Drinks', notes: 'Chic rooftop bar offering scenic sunset/evening views over Valencia’s main plaza.' },
+              { num: 9, name: 'La Finestra', time: '8:30 PM – 9:30 PM', duration: '1 hour', address: 'Carrer del Mestre Gozalbo, 16, 46005 Valencia', lat: 39.4651, lng: -0.3694, category: 'Dinner', notes: 'Cozy Ruzafa pizzeria known for surprise mini-pizzas — wrap up early before your 6:57 AM train.' },
+            ],
+          },
+        ],
+      },
+
+      barcelona: {
+        id: 'barcelona',
+        name: 'Barcelona',
+        tabDates: 'Jan 10–12',
+        defaultCenter: [41.3885, 2.1700],
+        defaultZoom: 13,
+        logistics: {
+          stays: [
+            {
+              label: 'Hostel Stay',
+              name: 'Onefam Paralelo',
+              room: '2-Bed Mixed Dorm',
+              cost: '~$33.50 / person / night',
+              dates: 'Jan 10 – Jan 12 (2 nights)',
+              address: 'Carrer de Salvà, 62, Poble Sec, 08004 Barcelona',
+            },
+          ],
+          transit: 'Arrive 2:00 PM Jan 10 from Valencia → Depart evening Jan 12 (arrive Madrid 9:44 PM).',
+          alert: null,
+        },
+        stays: [
+          {
+            name: 'Onefam Paralelo',
+            address: 'Carrer de Salvà, 62, Sants-Montjuïc, 08004 Barcelona',
+            lat: 41.3736,
+            lng: 2.1670,
+            notes: 'Jan 10 – Jan 12, 2-Bed Mixed Dorm (~$33.50/person/night). Very close to Montjuïc & La Rambla.',
+          },
+        ],
+        days: [
+          {
+            id: 'bcn-d1',
+            shortLabel: 'Day 1 (Jan 10)',
+            date: 'Sunday, Jan 10',
+            title: 'FC Barcelona Tour & Evening Old Town',
+            focus: 'Arrive 2:00 PM → Check in Onefam Paralelo → FC Barcelona Stadium (4–6 PM) → Gothic Quarter & Tapas Tour',
+            color: '#E11D48',
+            startStayIndex: 0,
+            endStayIndex: 0,
+            activities: [
+              { num: 1, important: true, name: 'FC Barcelona Stadium (4:00 PM)', time: '4:00 PM – 6:00 PM', duration: '2 hours', address: "C. d'Arístides Maillol, 12, 08028 Barcelona", lat: 41.3809, lng: 2.1228, category: 'Culture', notes: 'Arrive Barcelona at 2:00 PM, drop bags / check in at Onefam Paralelo, grab a quick bite, then head to Camp Nou for the 4:00 PM museum & stadium tour.' },
+              { num: 2, important: true, name: 'Gothic Quarter', time: '6:30 PM – 7:15 PM', duration: '45 min', address: 'Barri Gòtic, 08002 Barcelona', lat: 41.3833, lng: 2.1761, category: 'Sightseeing', notes: 'Atmospheric evening stroll through the illuminated medieval streets and plazas.' },
+              { num: 3, important: true, name: 'Plaça Reial', time: '7:15 PM – 7:45 PM', duration: '30 min', address: 'Plaça Reial, 08002 Barcelona', lat: 41.3801, lng: 2.1753, category: 'Sightseeing', notes: 'Famous Gothic Quarter square known for Gaudí street lamps and lively evening energy.' },
+              { num: 4, name: 'Rooftop Drinks', time: '7:45 PM – 8:25 PM', duration: '40 min', address: 'Via Laietana, 30, 08003 Barcelona', lat: 41.3844, lng: 2.1773, category: 'Drinks', notes: 'Quick pre-tour drink at a high-rise hotel bar overlooking the Old Town.' },
+              { num: 5, important: true, name: 'Tapas Tour', time: '8:30 PM – 11:00 PM', duration: '3 hours', address: 'Plaça Reial, 1, 08002 Barcelona', lat: 41.3800, lng: 2.1751, category: 'Dinner / Tour', notes: 'Airbnb Experiences Tapas Tour departing from Plaça Reial.', suboptions: [{ name: 'Flamenco Night Show (Alt Evening)', time: '8:00 PM – 9:30 PM • 1.5 hours', address: 'La Rambla, 35, 08002 Barcelona', notes: 'Swap with traditional evening flamenco on La Rambla (and do Tapas Tour on Day 2 instead).' }] },
+            ],
+          },
+          {
+            id: 'bcn-d2',
+            shortLabel: 'Day 2 (Jan 11)',
+            date: 'Monday, Jan 11',
+            title: 'Gaudí, Eixample & Modernisme',
+            focus: '10:30 AM Sagrada Família & Tower → Sant Pau → Sartoria Panatieri Lunch → Park Güell Sunset → Passeig de Gràcia',
+            color: '#2563EB',
+            startStayIndex: 0,
+            endStayIndex: 0,
+            activities: [
+              { num: 1, important: true, name: 'Sagrada Família & Tower Viewing (Booked 10:30 AM)', time: '10:30 AM – 12:45 PM', duration: '2-2.25 hours', address: 'Carrer de Mallorca, 401, 08013 Barcelona', lat: 41.4036, lng: 2.1744, category: 'Culture', notes: 'Basilica entry booked for 10:30 AM (arrive ~15 min early for security), followed by the tower viewing.' },
+              { num: 2, important: true, name: 'Recinte Modernista de Sant Pau', time: '1:00 PM – 2:15 PM', duration: '1-1.25 hours', address: 'Carrer de Sant Antoni Maria Claret, 167, 08025 Barcelona', lat: 41.4117, lng: 2.1744, category: 'Culture', notes: 'Art Nouveau hospital complex just a 10-min walk up Avinguda de Gaudí from Sagrada Família (closes at 5:00 PM in winter).' },
+              { num: 3, important: true, name: 'Sartoria Panatieri', time: '2:30 PM – 3:45 PM', duration: '1.25-1.5 hours', address: 'Carrer de Provença, 330, 08037 Barcelona', lat: 41.3976, lng: 2.1642, category: 'Lunch / Dinner', notes: 'Award-winning artisan pizza restaurant ranked among the best in Europe — prime Spanish lunch hour before heading up to Park Güell.' },
+              { num: 4, important: true, name: 'Park Güell', time: '4:15 PM – 5:45 PM', duration: '1.5 hours', address: 'Carrer de Olot, s/n, 08024 Barcelona', lat: 41.4145, lng: 2.1527, category: 'Sightseeing', notes: 'Gaudí’s iconic hilltop park after the tower and lunch — timed for golden sunset views over Barcelona (winter closing ~6:00 PM).' },
+              { num: 5, important: true, name: 'Passeig de Gràcia', time: '6:15 PM – 7:30 PM', duration: '1.25 hours', address: 'Passeig de Gràcia, 08007 Barcelona', lat: 41.3917, lng: 2.1649, category: 'Sightseeing', notes: 'Major avenue famous for high-end shopping and illuminated Gaudí buildings (Casa Batlló & La Pedrera).' },
+              { num: 6, name: 'Flamenco Night Show', time: '8:00 PM – 9:30 PM', duration: '1.5 hours', address: 'La Rambla, 35, 08002 Barcelona', lat: 41.3788, lng: 2.1756, category: 'Culture', notes: 'Traditional evening flamenco performance on La Rambla.', suboptions: [{ name: 'Tapas Tour (Alt Evening)', time: '8:30 PM – 11:00 PM • 3 hours', address: 'Plaça Reial, 1, 08002 Barcelona', notes: 'Do the Airbnb Experiences Tapas Tour instead if you chose Flamenco on Day 1.' }] },
+            ],
+          },
+          {
+            id: 'bcn-d3',
+            shortLabel: 'Day 3 (Jan 12)',
+            date: 'Tuesday, Jan 12',
+            title: 'Montjuïc, Markets, El Born & Waterfront',
+            focus: 'Montjuïc Cable Car → La Boqueria & Palau de la Música → El Born & Ciutadella → Evening Train to Madrid',
+            color: '#059669',
+            startStayIndex: 0,
+            endStayIndex: null,
+            activities: [
+              { num: 1, important: true, name: 'Montjuïc Cable Car', time: '9:30 AM – 10:30 AM', duration: '1 hour', address: 'Avinguda de Miramar, 30, 08038 Barcelona', lat: 41.3688, lng: 2.1636, category: 'Sightseeing', notes: 'Very close to Onefam Paralelo — panoramic cable car views over Barcelona and Montjuïc hill.' },
+              { num: 2, important: true, name: 'La Boqueria', time: '10:45 AM – 11:30 AM', duration: '45 min', address: 'La Rambla, 91, 08001 Barcelona', lat: 41.3817, lng: 2.1716, category: 'Food & Drink', notes: 'Famous food market off La Rambla (open Tuesdays; closed Sundays).' },
+              { num: 3, important: true, name: 'Palau de la Música Catalana', time: '11:45 AM – 12:45 PM', duration: '1 hour', address: 'Carrer del Palau de la Música, 4-6, 08003 Barcelona', lat: 41.3876, lng: 2.1753, category: 'Culture', notes: 'Stunning Catalan Modernista concert hall.' },
+              { num: 4, name: 'Santa Caterina Market', time: '12:45 PM – 1:30 PM', duration: '45 min', address: 'Av. de Francesc Cambó, 16, 08003 Barcelona', lat: 41.3863, lng: 2.1783, category: 'Food & Drink', notes: 'Vibrant neighborhood market right beside Palau de la Música — great for a quick lunch.' },
+              { num: 5, important: true, name: 'El Born & Moco Museum', time: '1:30 PM – 3:00 PM', duration: '1.5 hours', address: 'Carrer de Montcada, 25, 08003 Barcelona', lat: 41.3852, lng: 2.1809, category: 'Culture', notes: '3-min walk from Santa Caterina Market — explore trendy El Born boutiques and modern/street art at Moco Museum.' },
+              { num: 6, important: true, name: 'Ciutadella Park', time: '3:00 PM – 4:00 PM', duration: '1 hour', address: 'Passeig de Picasso, 21, 08003 Barcelona', lat: 41.3881, lng: 2.1860, category: 'Sightseeing', notes: 'Historic green park right beside El Born in afternoon daylight.', suboptions: [{ name: 'Barceloneta Beach Walk (Optional Waterfront)', time: '45-60 min', address: 'Passeig Marítim de la Barceloneta, 14, 08003 Barcelona', notes: 'Extend your walk past the park to the beachfront promenade if time allows.' }] },
+              { num: 7, important: true, name: 'Final Tapas & Train to Madrid', time: '4:30 PM – 6:30 PM', duration: 'Transit', address: 'Plaça dels Països Catalans, s/n, 08014 Barcelona (Sants)', lat: 41.3792, lng: 2.1400, category: 'Transit', notes: 'Pick up bags at Onefam Paralelo, grab final tapas/coffee near Sants or Poble Sec, and catch the evening train to Madrid (arriving 9:44 PM).' },
+            ],
+          },
+        ],
+      },
+    };
+
+    // =========================================================================
+    // 2. APPLICATION STATE & LEAFLET REFERENCES
+    // =========================================================================
+    let activeCityId = 'madrid';
+    let activeDayId = 'all';
+    let showRoutes = true;
+    let activeMapStyle = 'carto-voyager';
+
+    let map = null;
+    let baseTileLayerGroup = null;
+    let markerLayerGroup = null;
+    let routeLayerGroup = null;
+    let stayLayerGroup = null;
+    let activityMarkersMap = {}; // key: `${dayId}-${num}` -> Leaflet marker
+
+    // Category badge styling helper
+    function getCategoryStyle(category) {
+      const c = category.toLowerCase();
+      if (c.includes('breakfast') || c.includes('coffee') || c.includes('snack') || c.includes('dessert')) {
+        return 'bg-amber-50 text-amber-800 border-amber-200';
+      }
+      if (c.includes('lunch') || c.includes('dinner') || c.includes('food') || c.includes('tapas')) {
+        return 'bg-rose-50 text-rose-800 border-rose-200';
+      }
+      if (c.includes('drinks')) {
+        return 'bg-purple-50 text-purple-800 border-purple-200';
+      }
+      if (c.includes('culture')) {
+        return 'bg-indigo-50 text-indigo-800 border-indigo-200';
+      }
+      if (c.includes('transit')) {
+        return 'bg-slate-100 text-slate-700 border-slate-300';
+      }
+      if (c.includes('optional')) {
+        return 'bg-teal-50 text-teal-800 border-teal-200';
+      }
+      return 'bg-sky-50 text-sky-800 border-sky-200';
+    }
+
+    // =========================================================================
+    // 3. INITIALIZE LEAFLET MAP & KEYLESS TILE LAYERS
+    // =========================================================================
+    function setMapStyle(styleKey) {
+      activeMapStyle = styleKey;
+      if (!baseTileLayerGroup) return;
+
+      baseTileLayerGroup.clearLayers();
+
+      if (styleKey === 'carto-voyager') {
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=__CARTO_API_KEY__', {
+          attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+          subdomains: 'abcd',
+          maxZoom: 20,
+        }).addTo(baseTileLayerGroup);
+      } else if (styleKey === 'esri-streets') {
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles &copy; Esri',
+          maxZoom: 19,
+        }).addTo(baseTileLayerGroup);
+      } else if (styleKey === 'esri-gray') {
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+          attribution: 'Tiles &copy; Esri',
+          maxZoom: 16,
+        }).addTo(baseTileLayerGroup);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+          attribution: '',
+          maxZoom: 16,
+        }).addTo(baseTileLayerGroup);
+      }
+
+      // Update active button states
+      ['carto-voyager', 'esri-streets', 'esri-gray'].forEach((key) => {
+        const btn = document.getElementById(`style-btn-${key}`);
+        if (!btn) return;
+        if (key === styleKey) {
+          btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-900 text-white';
+        } else {
+          btn.className = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+        }
+      });
+    }
+
+    function initMap() {
+      map = L.map('map', {
+        zoomControl: true,
+        scrollWheelZoom: true,
+      }).setView(TRIP_DATA.madrid.defaultCenter, TRIP_DATA.madrid.defaultZoom);
+
+      baseTileLayerGroup = L.layerGroup().addTo(map);
+      setMapStyle('carto-voyager');
+
+      routeLayerGroup = L.layerGroup().addTo(map);
+      stayLayerGroup = L.layerGroup().addTo(map);
+      markerLayerGroup = L.layerGroup().addTo(map);
+    }
+
+    // =========================================================================
+    // 4. RENDER FUNCTIONS
+    // =========================================================================
+    function renderCityTabs() {
+      const container = document.getElementById('city-tabs');
+      const cityOrder = ['madrid', 'toledo', 'valencia', 'barcelona'];
+
+      container.innerHTML = cityOrder.map((cityKey) => {
+        const city = TRIP_DATA[cityKey];
+        const isActive = cityKey === activeCityId;
+        return `
+          <button
+            onclick="selectCity('${cityKey}')"
+            class="group relative px-4 py-3 text-sm font-semibold whitespace-nowrap transition-colors border-b-2 ${isActive
+            ? 'border-slate-900 text-slate-900'
+            : 'border-transparent text-slate-500 hover:text-slate-800 hover:border-slate-300'
+          }"
+          >
+            <span>${city.name}</span>
+            <span class="ml-1.5 text-xs font-medium px-2 py-0.5 rounded-full ${isActive ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 group-hover:bg-slate-200'
+          }">${city.tabDates}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderLogisticsBanner() {
+      const city = TRIP_DATA[activeCityId];
+      const { stays, transit, alert } = city.logistics;
+      const container = document.getElementById('logistics-banner');
+
+      const staysHtml = stays.map((s) => `
+        <div class="flex-1 bg-slate-50 rounded-xl p-3.5 border border-slate-200/80">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${s.label}</span>
+            <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">${s.cost}</span>
+          </div>
+          <h3 class="font-bold text-slate-900 text-sm sm:text-base">${s.name}</h3>
+          <p class="text-xs text-slate-600 mt-0.5"><span class="font-medium text-slate-700">${s.room}</span> &bull; ${s.dates}</p>
+          <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>${s.address}</span>
+          </p>
+        </div>
+      `).join('');
+
+      const alertHtml = alert ? `
+        <div class="mt-3 flex items-start gap-2.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm">
+          <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <div><span class="font-bold">Holiday Alert:</span> ${alert}</div>
+        </div>
+      ` : '';
+
+      container.innerHTML = `
+        <div class="flex flex-col md:flex-row gap-3">
+          ${staysHtml}
+        </div>
+        <div class="mt-3 flex items-center gap-2 text-xs sm:text-sm text-slate-700 bg-slate-100/70 rounded-xl px-3.5 py-2 border border-slate-200/60">
+          <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+          </svg>
+          <span><strong class="text-slate-900">Transit:</strong> ${transit}</span>
+        </div>
+        ${alertHtml}
+      `;
+    }
+
+    function renderDayFilters() {
+      const city = TRIP_DATA[activeCityId];
+      const container = document.getElementById('day-filter-pills');
+
+      const allPill = `
+        <button
+          onclick="selectDay('all')"
+          class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border ${activeDayId === 'all'
+          ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+        }"
+        >
+          <span>All Days</span>
+          <span class="text-[11px] opacity-75">(${city.days.reduce((sum, d) => sum + d.activities.length, 0)})</span>
+        </button>
+      `;
+
+      const dayPills = city.days.map((day) => {
+        const isActive = activeDayId === day.id;
+        return `
+          <button
+            onclick="selectDay('${day.id}')"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border ${isActive
+            ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+          }"
+          >
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${day.color};"></span>
+            <span>${day.shortLabel}</span>
+          </button>
+        `;
+      }).join('');
+
+      container.innerHTML = allPill + dayPills;
+    }
+
+    function renderMapLegend() {
+      const city = TRIP_DATA[activeCityId];
+      const container = document.getElementById('map-legend');
+
+      const daysToShow = activeDayId === 'all' ? city.days : city.days.filter((d) => d.id === activeDayId);
+
+      const itemsHtml = daysToShow.map((day) => `
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full shrink-0 border border-white shadow-xs" style="background-color: ${day.color};"></span>
+          <span class="text-slate-700 font-medium truncate">${day.shortLabel}</span>
+        </div>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="font-bold text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">Map Legend</div>
+        <div class="space-y-1.5">
+          ${itemsHtml}
+          <div class="pt-1.5 mt-1.5 border-t border-slate-200 flex items-center gap-2">
+            <span class="w-3.5 h-3.5 rounded bg-slate-900 border border-amber-400 flex items-center justify-center text-[9px] text-amber-400 shrink-0">★</span>
+            <span class="text-slate-700 font-semibold">Stay / Hub</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMapData() {
+      const city = TRIP_DATA[activeCityId];
+      markerLayerGroup.clearLayers();
+      routeLayerGroup.clearLayers();
+      stayLayerGroup.clearLayers();
+      activityMarkersMap = {};
+
+      const boundsPoints = [];
+
+      // 1. Add Stay Markers
+      city.stays.forEach((stay) => {
+        const stayIcon = L.divIcon({
+          className: '',
+          html: `
+            <div class="stay-pin" title="${stay.name}">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+              </svg>
+            </div>
+          `,
+          iconSize: [34, 34],
+          iconAnchor: [17, 17],
+          popupAnchor: [0, -18],
+        });
+
+        const stayPopup = `
+          <div class="p-3.5">
+            <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-900 text-amber-400 mb-1.5">
+              Accommodation / Hub
+            </div>
+            <h4 class="font-bold text-slate-900 text-sm leading-snug">${stay.name}</h4>
+            <p class="text-xs text-slate-500 mt-1">${stay.address}</p>
+            <p class="text-xs text-slate-700 mt-2 pt-2 border-t border-slate-100 leading-relaxed">${stay.notes}</p>
+          </div>
+        `;
+
+        L.marker([stay.lat, stay.lng], { icon: stayIcon, zIndexOffset: 500 })
+          .bindPopup(stayPopup)
+          .addTo(stayLayerGroup);
+      });
+
+      // 2. Add Activity Markers & Optional Polylines
+      const daysToRender = activeDayId === 'all' ? city.days : city.days.filter((d) => d.id === activeDayId);
+
+      daysToRender.forEach((day) => {
+        const routeCoords = [];
+
+        day.activities.forEach((act) => {
+          const key = `${day.id}-${act.num}`;
+          routeCoords.push([act.lat, act.lng]);
+          boundsPoints.push([act.lat, act.lng]);
+
+          const pinIcon = L.divIcon({
+            className: '',
+            html: `<div class="custom-pin" style="background-color: ${day.color};${act.important ? ' box-shadow: 0 0 0 2.5px #0f172a, 0 3px 8px rgba(15,23,42,0.4);' : ''}">${act.num}</div>`,
+            iconSize: [30, 30],
+            iconAnchor: [15, 15],
+            popupAnchor: [0, -16],
+          });
+
+          const popupSuboptions = act.suboptions && act.suboptions.length ? `
+            <div class="mt-2 pt-2 border-t border-slate-100 space-y-1">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Alt / Parallel Option${act.suboptions.length > 1 ? 's' : ''}</div>
+              ${act.suboptions.map((sub) => `
+                <div class="text-[11px] text-slate-600">
+                  <span class="font-semibold text-slate-800">${sub.name}</span>${sub.time ? ` (${sub.time})` : ''}: ${sub.notes}
+                </div>
+              `).join('')}
+            </div>
+          ` : '';
+
+          const popupHtml = `
+            <div class="p-3.5">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background-color: ${day.color};">
+                  ${day.shortLabel} &bull; #${act.num}${act.important ? ' ★' : ''}
+                </span>
+                <span class="text-[11px] font-semibold text-slate-500">${act.duration}</span>
+              </div>
+              <h4 class="font-bold text-slate-900 text-sm leading-snug">${act.name}</h4>
+              <p class="text-xs font-semibold text-slate-700 mt-1">${act.time}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${act.address}</p>
+              <p class="text-xs text-slate-600 mt-2 pt-2 border-t border-slate-100 leading-relaxed">${act.notes}</p>
+              ${popupSuboptions}
+            </div>
+          `;
+
+          const marker = L.marker([act.lat, act.lng], { icon: pinIcon })
+            .bindPopup(popupHtml)
+            .addTo(markerLayerGroup);
+
+          marker.on('click', () => {
+            highlightAndScrollToCard(key);
+          });
+
+          activityMarkersMap[key] = marker;
+        });
+
+        // Draw subtle dashed walking route polyline if enabled
+        if (showRoutes && routeCoords.length > 0) {
+          if (routeCoords.length > 1) {
+            L.polyline(routeCoords, {
+              color: day.color,
+              weight: 3,
+              opacity: 0.65,
+              dashArray: '6, 8',
+            }).addTo(routeLayerGroup);
+          }
+
+          // Subtle connectors to/from stay
+          if (day.startStayIndex != null && city.stays[day.startStayIndex]) {
+            const stay = city.stays[day.startStayIndex];
+            L.polyline([[stay.lat, stay.lng], routeCoords[0]], {
+              color: '#475569',
+              weight: 2,
+              opacity: 0.45,
+              dashArray: '4, 6',
+            }).addTo(routeLayerGroup);
+          }
+          if (day.endStayIndex != null && city.stays[day.endStayIndex]) {
+            const stay = city.stays[day.endStayIndex];
+            L.polyline([routeCoords[routeCoords.length - 1], [stay.lat, stay.lng]], {
+              color: '#475569',
+              weight: 2,
+              opacity: 0.45,
+              dashArray: '4, 6',
+            }).addTo(routeLayerGroup);
+          }
+        }
+      });
+
+      // Fit map bounds smoothly
+      if (boundsPoints.length > 1) {
+        map.fitBounds(boundsPoints, { padding: [45, 45], maxZoom: 16 });
+      } else if (boundsPoints.length === 1) {
+        map.setView(boundsPoints[0], 14);
+      } else {
+        map.setView(city.defaultCenter, city.defaultZoom);
+      }
+    }
+
+    // Distance & walking/transit time helper (Haversine * 1.28 street-grid factor)
+    function getTravelInfo(lat1, lng1, lat2, lng2) {
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const R = 6371000;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      const walkMeters = R * c * 1.28;
+
+      const distLabel =
+        walkMeters < 50
+          ? '< 50 m'
+          : walkMeters < 1000
+          ? `${Math.round(walkMeters / 10) * 10} m`
+          : `${(walkMeters / 1000).toFixed(1)} km`;
+
+      const walkMins = Math.max(1, Math.round(walkMeters / 75)); // ~4.5 km/h
+
+      if (walkMeters >= 2200) {
+        const transitMins = Math.max(5, Math.round(walkMeters / 350) + 4);
+        return {
+          distLabel,
+          timeLabel: `~${transitMins} min transit / ~${walkMins} min walk`,
+          isLong: true,
+        };
+      }
+
+      return {
+        distLabel,
+        timeLabel: `~${walkMins} min walk`,
+        isLong: false,
+      };
+    }
+
+    function renderTravelConnector(label, travelInfo, isHotelLeg = false) {
+      const pillColors = isHotelLeg
+        ? 'bg-amber-50/90 border-amber-200 text-amber-900'
+        : 'bg-slate-50 border-slate-200 text-slate-600';
+      const icon = isHotelLeg
+        ? `<svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" /></svg>`
+        : `<svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>`;
+
+      return `
+        <div class="flex items-center gap-3 pl-3.5 py-1.5">
+          <div class="w-0.5 h-6 ${isHotelLeg ? 'bg-amber-300' : 'bg-slate-200'} shrink-0"></div>
+          <div class="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-1 rounded-full border text-xs ${pillColors}">
+            ${icon}
+            <span class="font-semibold">${label}:</span>
+            <span class="font-bold">${travelInfo.distLabel}</span>
+            <span class="opacity-60">&bull;</span>
+            <span>${travelInfo.timeLabel}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderItineraryList() {
+      const city = TRIP_DATA[activeCityId];
+      const container = document.getElementById('itinerary-list');
+      const daysToRender = activeDayId === 'all' ? city.days : city.days.filter((d) => d.id === activeDayId);
+
+      container.innerHTML = daysToRender.map((day) => {
+        const timelineParts = [];
+
+        // Hotel / Stay -> First Node
+        if (day.startStayIndex != null && city.stays[day.startStayIndex] && day.activities.length > 0) {
+          const stay = city.stays[day.startStayIndex];
+          const first = day.activities[0];
+          const info = getTravelInfo(stay.lat, stay.lng, first.lat, first.lng);
+          timelineParts.push(renderTravelConnector(`${stay.name} → #1 ${first.name}`, info, true));
+        }
+
+        day.activities.forEach((act, idx) => {
+          const key = `${day.id}-${act.num}`;
+          const badgeStyle = getCategoryStyle(act.category);
+          const isImportant = Boolean(act.important);
+
+          const jumpBtn = act.jumpToCity ? `
+            <button
+              onclick="event.stopPropagation(); selectCity('${act.jumpToCity}')"
+              class="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 transition shadow-xs"
+            >
+              <span>Jump to Toledo Tab</span>
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </button>
+          ` : '';
+
+          const suboptionsHtml = act.suboptions && act.suboptions.length ? `
+            <div class="mt-3 rounded-lg bg-slate-50 border border-slate-200/90 p-3 space-y-2">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                Parallel / Alternative Option${act.suboptions.length > 1 ? 's' : ''}
+              </div>
+              ${act.suboptions.map((sub) => `
+                <div class="text-xs text-slate-600 pl-2.5 border-l-2 border-slate-300 space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span class="font-bold text-slate-900">${sub.name}</span>
+                    ${sub.time ? `<span class="text-[11px] font-semibold text-slate-500">(${sub.time})</span>` : ''}
+                  </div>
+                  ${sub.address ? `<div class="text-[11px] text-slate-500">${sub.address}</div>` : ''}
+                  <p class="leading-relaxed">${sub.notes}</p>
+                </div>
+              `).join('')}
+            </div>
+          ` : '';
+
+          const cardClasses = isImportant
+            ? 'group bg-white rounded-xl border-2 border-slate-900 p-4 shadow-sm hover:shadow-md transition cursor-pointer flex gap-3.5 items-start ring-1 ring-slate-900/5'
+            : 'group bg-white rounded-xl border border-slate-200 p-4 hover:border-slate-300 hover:shadow-md transition cursor-pointer flex gap-3.5 items-start';
+
+          const keyStopBadge = isImportant
+            ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-900 text-amber-300">★ Key Stop</span>`
+            : '';
+
+          timelineParts.push(`
+            <article
+              id="card-${key}"
+              onclick="focusActivityOnMap('${key}', ${act.lat}, ${act.lng})"
+              class="${cardClasses}"
+            >
+              <!-- Colored Pin Number -->
+              <div
+                class="w-8 h-8 rounded-full text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs mt-0.5 group-hover:scale-110 transition-transform ${isImportant ? 'ring-2 ring-offset-1 ring-slate-900' : ''}"
+                style="background-color: ${day.color};"
+              >
+                ${act.num}
+              </div>
+
+              <!-- Content -->
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h4 class="${isImportant ? 'font-extrabold text-slate-950' : 'font-bold text-slate-900'} text-base group-hover:text-blue-700 transition-colors">${act.name}</h4>
+                    ${keyStopBadge}
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${badgeStyle}">${act.category}</span>
+                    <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">${act.duration}</span>
+                  </div>
+                </div>
+
+                <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+                  <span class="font-semibold text-slate-800 flex items-center gap-1">
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="10" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2" />
+                    </svg>
+                    ${act.time}
+                  </span>
+                  <span class="flex items-center gap-1 text-slate-500">
+                    <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span class="truncate">${act.address}</span>
+                  </span>
+                </div>
+
+                <p class="mt-2 text-xs sm:text-sm ${isImportant ? 'text-slate-700 font-medium' : 'text-slate-600'} leading-relaxed">${act.notes}</p>
+                ${suboptionsHtml}
+                ${jumpBtn}
+              </div>
+            </article>
+          `);
+
+          // Connector to Next Node
+          if (idx < day.activities.length - 1) {
+            const next = day.activities[idx + 1];
+            const info = getTravelInfo(act.lat, act.lng, next.lat, next.lng);
+            timelineParts.push(renderTravelConnector(`#${act.num} → #${next.num}`, info, false));
+          }
+        });
+
+        // Last Node -> Hotel / Stay
+        if (day.endStayIndex != null && city.stays[day.endStayIndex] && day.activities.length > 0) {
+          const stay = city.stays[day.endStayIndex];
+          const last = day.activities[day.activities.length - 1];
+          const info = getTravelInfo(last.lat, last.lng, stay.lat, stay.lng);
+          timelineParts.push(renderTravelConnector(`#${last.num} ${last.name} → ${stay.name}`, info, true));
+        }
+
+        return `
+          <div class="space-y-3">
+            <!-- Day Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-xs" style="border-left: 5px solid ${day.color};">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold uppercase tracking-wider" style="color: ${day.color};">${day.shortLabel} &bull; ${day.date}</span>
+                </div>
+                <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">${day.title}</h3>
+                <p class="text-xs sm:text-sm text-slate-500 mt-0.5">${day.focus}</p>
+              </div>
+              <span class="self-start sm:self-center text-xs font-bold px-3 py-1 rounded-full bg-slate-100 text-slate-700 shrink-0">
+                ${day.activities.length} ${day.activities.length === 1 ? 'Stop' : 'Stops'}
+              </span>
+            </div>
+
+            <!-- Activity Timeline -->
+            <div class="flex flex-col">
+              ${timelineParts.join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. INTERACTION HANDLERS
+    // =========================================================================
+    function selectCity(cityId) {
+      activeCityId = cityId;
+      activeDayId = 'all';
+      renderAll();
+
+      // Ensure Leaflet renders tiles cleanly after tab switch
+      setTimeout(() => {
+        if (map) map.invalidateSize();
+      }, 60);
+    }
+
+    function selectDay(dayId) {
+      activeDayId = dayId;
+      renderDayFilters();
+      renderMapLegend();
+      renderMapData();
+      renderItineraryList();
+    }
+
+    function focusActivityOnMap(key, lat, lng) {
+      const marker = activityMarkersMap[key];
+      if (!marker || !map) return;
+
+      // Smoothly scroll map into view on mobile/desktop if needed
+      document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      map.setView([lat, lng], 16, { animate: true });
+      setTimeout(() => {
+        marker.openPopup();
+      }, 250);
+    }
+
+    function highlightAndScrollToCard(key) {
+      const card = document.getElementById(`card-${key}`);
+      if (!card) return;
+
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.remove('card-highlight');
+      void card.offsetWidth; // trigger reflow
+      card.classList.add('card-highlight');
+    }
+
+    function renderAll() {
+      renderCityTabs();
+      renderLogisticsBanner();
+      renderDayFilters();
+      renderMapLegend();
+      renderMapData();
+      renderItineraryList();
+    }
+
+    // =========================================================================
+    // 6. BOOTSTRAP ON LOAD
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      renderAll();
+
+      document.getElementById('toggle-routes').addEventListener('change', (e) => {
+        showRoutes = e.target.checked;
+        renderMapData();
+      });
+    });
+  </script>
+</body>
+
+</html>

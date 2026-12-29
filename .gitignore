@@ -1,0 +1,6 @@
+*
+!.gitignore
+!index.html
+!.github/
+!.github/workflows/
+!.github/workflows/deploy.yml
